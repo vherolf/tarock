@@ -14,14 +14,14 @@ from PyQt6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
 from tarock_core import ranking
 
 from .automode import AutoMode, Cmd, Command, DEFAULT_CYCLE, Stage
-from .pages import ComparePage, NavBar, RankingPage, SplashPage, WalterPage
+from .pages import ComparePage, NavBar, RankingPage, SplashPage
 from .viewmodel import View, build_view, pick_compare_players
 
 # how long auto mode shows the comparison (before the speed factor); override with --compare-seconds
-AUTO_COMPARE_SECONDS = 20.0
+AUTO_COMPARE_SECONDS = 25.0
 
 # stack indices
-SPLASH, RANKING, COMPARE, WALTER = 0, 1, 2, 3
+SPLASH, RANKING, COMPARE = 0, 1, 2
 # the two "frames" the arrow keys step through after the splash
 FRAME_RANKING, FRAME_COMPARE = 0, 1
 
@@ -51,21 +51,16 @@ class GraphWindow(QWidget):
         self._logo_hold_ms = ms(2_000)
         self._logo_fade_out_ms = ms(1_000)
         self._compare_ms = ms(int(compare_seconds * 1_000))
-        self._walter_hold_ms = ms(3_000)
 
         self._standings = standings
         self._view: View = build_view(standings)
         self._frame = FRAME_RANKING
-        self._advert_prev_index = SPLASH
 
         # ---- auto mode: pure state machine + the timers that execute its commands ----
         self._auto = AutoMode(auto_cycle)
-        self._stage_timer = QTimer(self)          # ends the compare stage / the post-wipe pause
+        self._stage_timer = QTimer(self)          # ends the compare stage
         self._stage_timer.setSingleShot(True)
         self._stage_timer.timeout.connect(self._on_stage_finished)
-        self._walter_hold_timer = QTimer(self)    # how long the advert stays before it wipes away
-        self._walter_hold_timer.setSingleShot(True)
-        self._walter_hold_timer.timeout.connect(self._start_walter_wipe)
         self._resume_timer = QTimer(self)         # inactivity before auto mode resumes by itself
         self._resume_timer.setSingleShot(True)
         self._resume_timer.setInterval(auto_resume_s * 1_000)
@@ -74,9 +69,8 @@ class GraphWindow(QWidget):
         # ---- pages ----
         self._stack = QStackedWidget()
         self._splash = SplashPage(title)
-        self._walter = WalterPage(title)
         self._ranking, self._compare = self._make_data_pages()
-        for page in (self._splash, self._ranking, self._compare, self._walter):   # = stack indices
+        for page in (self._splash, self._ranking, self._compare):   # = stack indices
             self._stack.addWidget(page)
         self._wire_static_pages()
         self._wire_data_pages()
@@ -93,7 +87,6 @@ class GraphWindow(QWidget):
             (Qt.Key.Key_Escape, self._exit_fullscreen),
             (Qt.Key.Key_Space, self._reveal_next),
             (Qt.Key.Key_A, self._toggle_auto),
-            (Qt.Key.Key_W, self._toggle_walter_advert),
         ):
             QShortcut(QKeySequence(key), self).activated.connect(handler)
 
@@ -102,7 +95,7 @@ class GraphWindow(QWidget):
         return RankingPage(self._title, self._view), ComparePage(self._title, self._view)
 
     def _nav_bars(self) -> list[NavBar]:
-        return [page.nav for page in (self._splash, self._ranking, self._compare, self._walter)]
+        return [page.nav for page in (self._splash, self._ranking, self._compare)]
 
     def _wire_nav(self, nav: NavBar) -> None:
         nav.logo.connect(self._jump_to_logo)
@@ -111,11 +104,9 @@ class GraphWindow(QWidget):
         nav.auto.connect(self._toggle_auto)
 
     def _wire_static_pages(self) -> None:
-        """Pages that never change with the data (splash, advert)."""
+        """Pages that never change with the data (splash)."""
         self._wire_nav(self._splash.nav)
-        self._wire_nav(self._walter.nav)
         self._splash.pressed.connect(lambda: self._run(self._auto.skip()))
-        self._walter.pressed.connect(lambda: self._run(self._auto.skip()))
 
     def _wire_data_pages(self) -> None:
         """Pages rebuilt when the data changes (ranking, compare)."""
@@ -173,9 +164,7 @@ class GraphWindow(QWidget):
 
     def _halt_stage(self) -> None:
         self._stage_timer.stop()
-        self._walter_hold_timer.stop()
         self._splash.stop_fade()
-        self._walter.stop_pixelout()
 
     def _show_stage(self, stage: Stage) -> None:
         self._halt_stage()
@@ -190,15 +179,9 @@ class GraphWindow(QWidget):
             self._frame = FRAME_COMPARE
             self._show_frame()
             self._stage_timer.start(self._compare_ms)
-        elif stage is Stage.WALTER:
-            self._stack.setCurrentIndex(WALTER)
-            self._walter_hold_timer.start(self._walter_hold_ms)
 
     def _on_stage_finished(self) -> None:
         self._run(self._auto.stage_finished())
-
-    def _start_walter_wipe(self) -> None:
-        self._walter.start_pixelout(lambda: self._stage_timer.start(1000))
 
     def _toggle_auto(self) -> None:
         self._run(self._auto.toggle())
@@ -220,14 +203,6 @@ class GraphWindow(QWidget):
         """Manually reveal the next hidden ranking row (Space key)."""
         if self._stack.currentIndex() == RANKING:
             self._ranking.reveal_next()
-
-    def _toggle_walter_advert(self) -> None:
-        if self._stack.currentIndex() == WALTER:
-            self._stack.setCurrentIndex(self._advert_prev_index)
-        else:
-            self._advert_prev_index = self._stack.currentIndex()
-            self._user_action()
-            self._stack.setCurrentIndex(WALTER)
 
     def _user_forward(self) -> None:
         self._user_action()

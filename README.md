@@ -86,8 +86,8 @@ The presentation also accepts:
 |---|---|---|---|
 | `--speed-auto-mode X` | `-s` | `1.0` | Auto-mode speed multiplier. `0.5` is twice as fast, `2.0` twice as slow. |
 | `--auto-resume SEC` | `-r` | `180` | Seconds of inactivity on the compare page before auto mode resumes. |
-| `--compare-seconds SEC` | | `20` | How long auto mode shows the player comparison. Multiplied by `--speed-auto-mode` like every auto-mode time. |
-| `--auto-stages LIST` | | `logo,compare` | Stages auto mode cycles through, from `logo`, `walter`, `compare` (e.g. `logo,walter,compare`). |
+| `--compare-seconds SEC` | | `25` | How long auto mode shows the player comparison. Multiplied by `--speed-auto-mode` like every auto-mode time. |
+| `--auto-stages LIST` | | `logo,compare` | Stages auto mode cycles through, from `logo`, `compare` (e.g. `compare` for no logo). |
 
 The presentation updates live: it polls the database (about once a second) and rebuilds the ranking and compare pages when the entry tool saves, keeping the current page, the revealed rows and the selected players. It never writes to the database.
 
@@ -141,14 +141,13 @@ Fill in numbers and names, then **Save Mapping**. Names must be unique; a player
 
 ## Graph presentation window
 
-The presentation cycles through four pages:
+The presentation cycles through three pages:
 
 | Page | Description |
 |---|---|
 | **Splash** | "Café Pony" logo with animated fade-in and fade-out. |
 | **Ranking** | Players revealed one by one from last place to first, with medals for the top 3. |
 | **Compare** | Matplotlib line chart of cumulative points over rounds. Toggle players in the left sidebar. |
-| **Walter** | Special advert page with a pixel-trickle wipe transition. |
 
 ### Keyboard shortcuts
 
@@ -156,7 +155,6 @@ The presentation cycles through four pages:
 |---|---|
 | `Space` | Reveal the next hidden ranking row (manual mode) |
 | `A` | Toggle auto mode on / off |
-| `W` | Toggle the Walter advert page |
 | `←` / `→` | Step backward / forward through pages |
 | `F` / `F11` | Toggle fullscreen |
 | `Escape` | Exit fullscreen |
@@ -167,19 +165,16 @@ Every page has **Logo**, **Compare**, and **Ranking** buttons in the header bar.
 
 ### Auto mode
 
-Auto mode cycles through its stages continuously. By default these are two (change them with `--auto-stages`):
+Auto mode cycles through its stages continuously. By default the cycle is logo → results (change it with `--auto-stages`):
 
-1. **Logo** — the "Café Pony" title fades in and out.
-2. **Compare** — three players are shown on the comparison graph: one of the winners (ranks 1-3) as the anchor plus two other players chosen at random. It stays for 20 seconds by default (`--compare-seconds`, scaled by `--speed-auto-mode`).
-
-The optional **Walter** stage shows the Walter advert and then wipes it away with a pixel-trickle effect
-(`--auto-stages logo,walter,compare`). The advert is always available manually with the `W` key.
+1. **Logo** — the "Café Pony" title fades in and out (5 seconds).
+2. **Compare** — three players are shown on the comparison graph: one of the winners (ranks 1-3) as the anchor plus two other players chosen at random. It stays for 25 seconds by default (`--compare-seconds`, scaled by `--speed-auto-mode`).
 
 Interacting with the compare graph (selecting a player, clicking the chart) after auto mode has been started pauses it and
 schedules an automatic resume after `--auto-resume` seconds (shown as "(autoresume)" under the Auto button).
-Navigating manually (buttons, arrow keys, `W`) stops auto mode without a resume.
+Navigating manually (buttons, arrow keys) stops auto mode without a resume.
 
-Clicking the logo or Walter advert while auto mode is running skips to the next stage immediately.
+Clicking the logo while auto mode is running skips to the next stage immediately.
 
 ---
 

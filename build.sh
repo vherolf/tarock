@@ -13,7 +13,7 @@ pyinstaller --onefile --name tarockmanager \
     --collect-all tarock_core \
     tarockmanager.py
 
-# Presentation tool (needs the images folder for the Walter page)
+# Presentation tool (needs the images folder)
 pyinstaller --onefile --name presenter \
     --hidden-import "matplotlib.backends.backend_qtagg" \
     --hidden-import "matplotlib.backends.backend_agg" \

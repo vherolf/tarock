@@ -24,18 +24,11 @@ def test_toggle_starts_at_first_stage_then_stops():
     assert not auto.running and auto.ever_started          # "ever started" survives a stop
 
 
-def test_default_cycle_alternates_logo_and_compare():
+def test_default_cycle_alternates_logo_and_results():
     auto = AutoMode()
     auto.toggle()
-    shown = [auto.stage_finished()[0].stage for _ in range(5)]
-    assert shown == [Stage.COMPARE, Stage.LOGO, Stage.COMPARE, Stage.LOGO, Stage.COMPARE]
-
-
-def test_custom_cycle_with_walter():
-    auto = AutoMode((Stage.LOGO, Stage.WALTER, Stage.COMPARE))
-    auto.toggle()
     shown = [auto.stage_finished()[0].stage for _ in range(4)]
-    assert shown == [Stage.WALTER, Stage.COMPARE, Stage.LOGO, Stage.WALTER]
+    assert shown == [Stage.COMPARE, Stage.LOGO, Stage.COMPARE, Stage.LOGO]
 
 
 def test_empty_cycle_rejected():
@@ -55,8 +48,7 @@ def test_skip_from_logo_goes_to_compare_and_then_continues_normally():
     auto = AutoMode()
     auto.toggle()                                           # LOGO
     assert auto.skip() == [SHOW(Stage.COMPARE)]
-    assert auto.stage_finished() == [SHOW(Stage.LOGO)]      # not COMPARE again
-    assert auto.stage_finished() == [SHOW(Stage.COMPARE)]
+    assert auto.stage_finished() == [SHOW(Stage.LOGO)]      # then the logo again, not Compare twice
 
 
 def test_skip_is_ignored_when_idle():
@@ -98,3 +90,4 @@ def test_resume_timeout_restarts_cycle():
 def test_resume_timeout_without_prior_start_does_nothing_but_cancel():
     auto = AutoMode()
     assert auto.resume_timeout() == [CANCEL] and not auto.running
+

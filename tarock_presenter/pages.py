@@ -1,26 +1,21 @@
-"""The four pages of the presentation, one class each, plus the header bar they share.
+"""The pages of the presentation (splash, ranking, compare), one class each, plus the header bar they share.
 
 Pages know how to draw themselves and expose a small API (+ signals for user input).
 They do not know about auto mode or navigation - GraphWindow wires that up.
 """
 from __future__ import annotations
 
-import io
-
-import qrcode
 from PyQt6.QtCore import (
     QEasingCurve, QEvent, QPropertyAnimation, QSequentialAnimationGroup, Qt, pyqtSignal,
 )
-from PyQt6.QtGui import QColor, QFont, QImage, QPixmap
+from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (
     QGraphicsOpacityEffect, QHBoxLayout, QHeaderView, QLabel, QPushButton, QScrollArea,
     QSizePolicy, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
-from tarock_core.paths import RESOURCE_ROOT
-
 from .viewmodel import View
-from .widgets import BottomRoundedMask, PixelTrickleOverlay, RoundedHeader, RoundedRowDelegate, TopRoundedMask
+from .widgets import BottomRoundedMask, RoundedHeader, RoundedRowDelegate, TopRoundedMask
 
 try:
     from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
@@ -428,85 +423,3 @@ class ComparePage(_Page):
         ax.grid(True, linestyle="--", alpha=0.5, color="white")
         ax.set_xticks(xs)
         self._canvas.draw()
-
-
-# ---------------------------------------------------------------------------- Walter
-class WalterPage(_Page):
-    """The "WALTER !" advert page with a pixel-trickle wipe."""
-
-    pressed = pyqtSignal()
-
-    def __init__(self, title: str) -> None:
-        super().__init__(title)
-        content = QWidget()
-        content.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        content.setStyleSheet("background-color: white;")
-
-        name_lbl = QLabel("WALTER !")
-        name_lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        name_lbl.setStyleSheet(
-            "color: #FF0000; font-size: 160px; font-weight: bold;"
-            " background: transparent; border: none;"
-            " margin-left: 40px; margin-top: 30px;"
-        )
-
-        tagline_lbl = QLabel("best MALER <s>in town</s> ever")
-        tagline_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
-        tagline_lbl.setStyleSheet(
-            "color: #FF0000; font-size: 80px; font-weight: bold; font-style: italic;"
-            " background: transparent; border: none;"
-            " margin-right: 40px; margin-bottom: 30px;"
-        )
-        tagline_lbl.setWordWrap(True)
-
-        qr = qrcode.QRCode(box_size=6, border=2)
-        qr.add_data("WE LOVE WALTER")
-        qr.make(fit=True)
-        buf = io.BytesIO()
-        qr.make_image(fill_color="#FF0000", back_color="white").save(buf, format="PNG")
-        qr_lbl = QLabel()
-        qr_lbl.setPixmap(QPixmap.fromImage(QImage.fromData(buf.getvalue())))
-        qr_lbl.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
-        qr_lbl.setStyleSheet("background: transparent; border: none; margin-right: 40px; margin-top: 20px;")
-
-        content_lay = QVBoxLayout(content)
-        top_row = QWidget()
-        top_row.setStyleSheet("background: transparent;")
-        top_lay = QHBoxLayout(top_row)
-        top_lay.setContentsMargins(0, 0, 0, 0)
-        top_lay.addWidget(name_lbl)
-        top_lay.addStretch(1)
-        top_lay.addWidget(qr_lbl)
-        content_lay.addWidget(top_row)
-
-        img_path = RESOURCE_ROOT / "images" / "walter2.png"
-        if img_path.exists():
-            img_lbl = QLabel()
-            img_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            img_lbl.setStyleSheet("background: transparent; border: none;")
-            img_lbl.setPixmap(
-                QPixmap(str(img_path)).scaledToHeight(400, Qt.TransformationMode.SmoothTransformation)
-            )
-            content_lay.addStretch(1)
-            content_lay.addWidget(img_lbl)
-            content_lay.addStretch(1)
-        else:
-            content_lay.addStretch(1)
-        content_lay.addWidget(tagline_lbl)
-        BottomRoundedMask(content, 16)
-
-        self._content = content
-        self._overlay = PixelTrickleOverlay(content)
-        content.installEventFilter(self)
-        self._lay.addWidget(content, 1)
-
-    def eventFilter(self, obj, event) -> bool:
-        if obj is self._content and event.type() == QEvent.Type.MouseButtonPress:
-            self.pressed.emit()
-        return False
-
-    def start_pixelout(self, on_done) -> None:
-        self._overlay.start_pixelout(on_done)
-
-    def stop_pixelout(self) -> None:
-        self._overlay.stop()

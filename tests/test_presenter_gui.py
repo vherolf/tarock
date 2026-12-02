@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import QApplication, QPushButton, QStackedWidget  # noqa: E
 
 from tarock_core import db, ranking  # noqa: E402
 from tarock_presenter.automode import Stage  # noqa: E402
-from tarock_presenter.window import COMPARE, RANKING, SPLASH, WALTER, GraphWindow  # noqa: E402
+from tarock_presenter.window import COMPARE, RANKING, SPLASH, GraphWindow  # noqa: E402
 
 NAMES = {i: f"Player{i}" for i in range(1, 9)}
 
@@ -90,10 +90,6 @@ def test_starts_on_splash_and_arrows_walk_through_pages(make_window):
     assert stack.currentIndex() == COMPARE
     key(win, Qt.Key.Key_Right)
     assert stack.currentIndex() == SPLASH          # wraps back to the logo
-    key(win, Qt.Key.Key_W)
-    assert stack.currentIndex() == WALTER
-    key(win, Qt.Key.Key_W)
-    assert stack.currentIndex() == SPLASH
 
 
 def test_space_reveals_ranking_rows_from_last_place_up(make_window):
@@ -133,22 +129,15 @@ def test_compare_selection_toggles(make_window):
 
 
 # ------------------------------------------------------------------- auto mode
-def test_auto_mode_alternates_logo_and_compare_and_stops(make_window):
+def test_auto_mode_alternates_logo_and_results_and_stops(make_window):
     win = make_window(auto_speed=FAST)
     key(win, Qt.Key.Key_A)
-    seq = page_changes(win, 1800)
+    seq = page_changes(win, 3500)
     assert seq[:4] == [COMPARE, SPLASH, COMPARE, SPLASH]
     assert any(b.text() == "Pause" for b in win.findChildren(QPushButton))
     key(win, Qt.Key.Key_A)
     assert page_changes(win, 700) == []
     assert all(b.text() == "Auto" for b in win.findChildren(QPushButton) if b.text() in ("Auto", "Pause"))
-
-
-def test_auto_mode_with_walter_stage(make_window):
-    win = make_window(auto_speed=FAST, auto_cycle=(Stage.LOGO, Stage.WALTER, Stage.COMPARE))
-    key(win, Qt.Key.Key_A)
-    seq = page_changes(win, 3500)
-    assert seq[:3] == [WALTER, COMPARE, SPLASH]
 
 
 def test_user_navigation_stops_auto_mode(make_window):
@@ -172,15 +161,6 @@ def test_compare_interaction_resumes_auto_mode_later(make_window):
     spin(100)
     seq = page_changes(win, 2000)
     assert seq and seq[0] == SPLASH                  # resumed by itself with the logo
-
-
-def test_walter_key_stops_auto_mode(make_window):
-    win = make_window(auto_speed=FAST)
-    key(win, Qt.Key.Key_A)
-    spin(150)
-    key(win, Qt.Key.Key_W)
-    assert win.findChild(QStackedWidget).currentIndex() == WALTER
-    assert page_changes(win, 900) == []
 
 
 def test_clicking_the_logo_during_auto_skips_to_compare_and_then_back(make_window):

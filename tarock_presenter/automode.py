@@ -17,7 +17,6 @@ from typing import NamedTuple
 
 class Stage(Enum):
     LOGO = "logo"
-    WALTER = "walter"
     COMPARE = "compare"
 
 
@@ -63,7 +62,7 @@ class AutoMode:
         return [Command(Cmd.CANCEL_RESUME_TIMER), self._enter(0)]
 
     def user_action(self) -> list[Command]:
-        """Any manual navigation (buttons, arrow keys, the Walter key): auto mode stops."""
+        """Any manual navigation (buttons, arrow keys): auto mode stops."""
         self._pos = None
         return [Command(Cmd.STOP_STAGE), Command(Cmd.CANCEL_RESUME_TIMER)]
 
@@ -87,7 +86,7 @@ class AutoMode:
         return [self._enter((self._pos + 1) % len(self._cycle))]
 
     def skip(self) -> list[Command]:
-        """The user clicked the logo/advert while auto mode runs: jump to the next stage."""
+        """The user clicked the logo while auto mode runs: jump to the next stage."""
         return self.stage_finished()
 
     def resume_timeout(self) -> list[Command]:

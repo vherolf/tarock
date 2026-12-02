@@ -107,9 +107,9 @@ def test_rebuild_script_reports_invalid_csv_and_exits_nonzero(csv_folder):
 
 
 # ------------------------------------------------------- --compare-seconds ----
-def test_compare_duration_defaults_to_twenty_seconds():
+def test_compare_duration_defaults_to_twenty_five_seconds():
     args = presenter.build_parser().parse_args([])
-    assert args.compare_seconds == presenter.AUTO_COMPARE_SECONDS == 20.0
+    assert args.compare_seconds == presenter.AUTO_COMPARE_SECONDS == 25.0
 
 
 @pytest.mark.parametrize("given,expected", [("30", 30.0), ("7.5", 7.5), ("0.5", 0.5)])
@@ -135,7 +135,7 @@ def test_compare_seconds_reaches_the_window_and_is_scaled_by_the_speed_option(qa
     from tarock_core import ranking
     from tarock_presenter.window import GraphWindow
     empty = ranking.compute([], {})
-    assert GraphWindow(empty)._compare_ms == 20_000                                  # default
+    assert GraphWindow(empty)._compare_ms == 25_000                                  # default
     assert GraphWindow(empty, compare_seconds=5)._compare_ms == 5_000
     assert GraphWindow(empty, compare_seconds=5, auto_speed=2.0)._compare_ms == 10_000   # -s multiplies it
     assert GraphWindow(empty, compare_seconds=0.001)._compare_ms == 100                  # floor shared by all stages
